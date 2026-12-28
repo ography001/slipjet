@@ -82,10 +82,68 @@ summary{cursor:pointer;padding:8px}details p{font-size:13px;margin:4px auto}
 #mini{position:absolute;right:10px;top:8px;width:min(130px,30vh);height:min(130px,30vh);border:1px solid #fff8;border-radius:6px}
 #zp{position:absolute;top:66%;width:100%;text-align:center;font:800 14px system-ui;color:#35e0ff;text-shadow:0 1px 3px #000}
 #cine{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 52%,#0a0518a8),linear-gradient(#10183a40,#0000 25%,#0000 75%,#2a0d0440)}
+#menu{flex-direction:row;justify-content:space-between;gap:24px;padding:20px 6vw;text-align:left;background:linear-gradient(100deg,#07070cf5 25%,#07070c99 60%,#07070c55);font-family:"Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui}
+#menu .hero{max-width:46%;max-height:100%;overflow:auto}#menu h1{font:italic 900 clamp(46px,10vw,104px)/.95 "Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui;text-transform:uppercase;color:#fff;border-bottom:5px solid #ff7a1a;display:inline-block;padding-right:14px}
+#menu p{margin:10px 0;font-size:15px}#menu details{font-size:13px}#menu summary{cursor:pointer;font-weight:800;color:#ffb46b;padding:6px 0}#menu small{display:block;opacity:.5;font-size:10px;margin-top:8px}
+#menu nav{display:flex;flex-direction:column;gap:8px;width:min(330px,46%);max-height:100%;overflow:auto}
+#menu nav .b{flex:none;margin:0;text-align:left;text-transform:uppercase;font:italic 900 19px "Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui;color:#fff;background:#ffffff14;border-left:4px solid #ffffff50;padding:13px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);cursor:pointer}
+#menu nav .b:hover,#menu nav .b:focus-visible{background:#ffffff2e;border-left-color:#fff}
+@media(pointer:fine){#menu #pc{background:#ff7a1a;color:#10151f;order:-1}}@media(pointer:coarse){#menu #mob{background:#ff7a1a;color:#10151f;order:-1}}
+@media(orientation:portrait){#menu{flex-direction:column;justify-content:center}#menu .hero{max-width:100%}#menu nav{width:100%}}
+#ui:has(~#menu:not([style*="none"])){visibility:hidden}#menu #mpb{order:-1}@media(pointer:coarse){#menu #mob{order:-2}#menu #pc{order:1}}@media(pointer:fine){#menu #pc{order:-2}}
+#bar header{cursor:move;touch-action:none;user-select:none;gap:10px}#bar header button{min-width:34px;font-size:18px;line-height:1}#bar.min{width:220px}#bar.min .row,#bar.min footer{display:none}
+/* Rooms UI */
+#mp{--ac:#ff7a1a;--ink:#10151f;--card:#ffffff0d;--line:#ffffff1f;--mut:#ffffffa6;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));background:linear-gradient(#151c2a,#0b0f18);font:600 14px/1.35 system-ui,sans-serif}
+#mp>header,#mp>main,#mp>footer{width:100%;max-width:860px;margin:0 auto;box-sizing:border-box}
+#mp>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#mp h2{margin:0;min-width:0;padding-left:10px;border-left:4px solid var(--ac);font-size:20px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mp>header span{flex:none;color:var(--mut);font-size:13px}#mp>header span:empty{display:none}
+#mp>main{flex:1;min-height:0;overflow:auto;touch-action:pan-y}
+#mp>footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--line)}
+#mp>footer button:first-child:not(.go){margin-right:auto}
+#mp button{min-height:42px;padding:9px 18px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}
+#mp button:active:not(:disabled){transform:translateY(1px)}#mp button:focus-visible,#mp .chip input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+#mp button.go{min-width:160px;background:var(--ac);border-color:var(--ac);color:var(--ink);font-weight:800}#mp button:disabled{opacity:.45;cursor:default}
+#mp input:not([type=radio]):not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:42px;padding:8px 12px;background:#0006;color:#fff;border:1px solid var(--line);border-radius:8px;font:600 16px system-ui,sans-serif;user-select:text;-webkit-user-select:text;touch-action:auto}
+#mp input:focus{outline:0;border-color:var(--ac)!important}
+#mp .f{max-width:520px;margin:4px auto 12px;color:var(--mut);font-size:13px}
+#mp .cards{display:flex;gap:12px;max-width:520px;margin:0 auto}
+#mp .cards button{flex:1;text-align:left;padding:20px;border-radius:12px;border-top:3px solid var(--ac)}
+#mp .cards b{display:block;font-size:18px;font-weight:800;margin-bottom:4px}
+#mp small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+#mp .cols{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;align-items:start}
+#mp .cols section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}#mp .cols .f{margin:0 0 10px;max-width:none}
+#mp fieldset{border:0;padding:0;margin:0 0 10px;min-width:0}#mp fieldset:last-child{margin:0}
+#mp legend{padding:0 0 6px;color:var(--mut);font-size:13px}
+#mp label.chip{display:inline-block;position:relative;margin:0 6px 6px 0}#mp .chip input{position:absolute;opacity:0}
+#mp .chip span{display:block;min-width:30px;text-align:center;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+#mp .chip input:checked+span{background:var(--ac);border-color:var(--ac);color:var(--ink);font-weight:800}
+#mp .ban input:checked+span{background:#b8322a40;border-color:#ff6b5e;color:#ffb3ab;text-decoration:line-through}
+#mp section:has([name=md][value="0"]:checked) .sq{display:none}
+#mp .row{display:flex;width:100%;box-sizing:border-box;gap:14px;align-items:center;min-height:52px;margin:0 0 8px;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;text-align:left}
+#mp .row b{flex:1;min-width:0;text-align:left;color:#fff;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mp .row em{font-style:normal;color:var(--ac);font-size:13px}#mp .row i{font-style:normal;color:var(--mut);min-width:100px;text-align:right;font-size:13px}#mp .dim{opacity:.5}
+#mp .res em{min-width:20px;font-size:16px;font-weight:800}#mp .res.win1{background:#ff7a1a26;border-color:var(--ac)}
+#mp .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#mp .tags span{padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--mut);font-size:12px}
+#mp .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
+#mp .team{--c:#fff;padding:8px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px}
+#mp h3{margin:0 0 8px;color:var(--c);font-size:14px;font-weight:800}
+#mp .solo{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+#mp .slot{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 6px;padding:6px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;text-align:left}
+#mp .solo .slot{margin:0}#mp .slot:last-child{margin-bottom:0}
+#mp .slot b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mp .slot small{flex:none}
+#mp .slot.me{background:#ff7a1a26;border-color:var(--ac)}#mp .slot.me small{color:var(--ac);font-weight:800}
+#mp .slot:has(.free){border-style:dashed;background:none;justify-content:center}#mp .free{color:var(--mut);font-weight:500}
+#mp .ask{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:1;margin-bottom:10px;padding:8px 12px;background:#1b2334;border:1px solid var(--ac);border-radius:10px}#mp .ask span{flex:1}#mp .ask button.go{min-width:0}
+#mp .warn{max-width:520px;margin:0 auto 10px;padding:8px 12px;border:1px solid #ff6b5e;border-radius:8px;background:#b8322a26;color:#ffb3ab;text-align:center}
+#mp .mid{max-width:360px;margin:32px auto;text-align:center;color:var(--mut)}#mp .wait{color:var(--mut)}
+@media(orientation:portrait){#mp .cols{grid-template-columns:1fr}#mp .cards{flex-direction:column}}
+#note{z-index:20}
+@media(orientation:portrait){#mp .cols{grid-template-columns:1fr}#mp .cards{flex-direction:column}}
 </style></head><body>
 <div id="ui"><div id="st"><div class="hb"><span>Fuel</span><div><i id="fu"></i></div><b id="fn">100</b></div><div class="hb ds"><span>Dash</span><div><i id="da"></i></div></div></div><div id="pl" class="hb"><span>HP</span><div><i id="php"></i></div><b id="phn">100</b></div><div id="score"></div><div id="ouch"></div><div id="vg"></div><div id="rw">Reload!</div><div id="zp"></div><div id="x"></div><div id="ch"><i></i><i></i><i></i><i></i></div><div id="hm"><i></i><i></i><i></i><i></i></div></div>
 <div id="cine"></div>
-<div id="bar"><header><span id="sn"></span><button id="mvp">Move panel</button></header><div class="row"><span>Size</span><input id="sz" type="range" min="40" max="180" step="2"><b id="vz"></b></div><div class="row"><span>Opacity</span><input id="op" type="range" min="20" max="100" step="5"><b id="vo"></b></div><footer><button id="reset">Reset all</button><button id="done">Done</button></footer></div>
+<div id="bar"><header><span id="sn"></span><button id="mvp" aria-label="Collapse panel">–</button></header><div class="row"><span>Size</span><input id="sz" type="range" min="40" max="180" step="2"><b id="vz"></b></div><div class="row"><span>Opacity</span><input id="op" type="range" min="20" max="100" step="5"><b id="vo"></b></div><footer><button id="reset">Reset all</button><button id="done">Done</button></footer></div>
 <div id="sc"></div>
 <div id="set"><div class="win"><header>Settings</header><nav><button data-t="0" class="on">Controls</button><button data-t="1">Gameplay</button></nav><main><section><div class="row"><span>Look sensitivity</span><input id="s-look" type="range" min="0.2" max="3" step="0.1"><b id="v-look"></b></div><div class="row"><span>Scope sensitivity</span><input id="s-ads" type="range" min="0.2" max="3" step="0.1"><b id="v-ads"></b></div><div class="row"><span>Joystick</span><button class="opt" id="stm"></button></div><div class="row"><span>Button layout</span><button class="opt" id="edit">Customise</button></div></section><section hidden><div class="row"><span>Aim down sights</span><button class="opt" id="adsm"></button></div><div class="row"><span>Crouch</span><button class="opt" id="cm"></button></div><div class="row"><span>Bots</span><button class="opt" id="bot"></button></div><div class="row"><span>Sound volume</span><input id="vol" type="range" min="0" max="1" step="0.05"><b id="v-vol"></b></div></section></main><footer><button id="plat">Switch PC or mobile</button><button id="quit">Leave match</button><button id="res">Resume</button></footer></div></div>
 <div id="turn">Turn your phone sideways</div>
@@ -94,10 +152,8 @@ summary{cursor:pointer;padding:8px}details p{font-size:13px;margin:4px auto}
 <label>Your code<textarea id="mine" readonly></textarea></label><div class="btns"><button id="copy">Copy</button><button id="share">Share</button></div>
 <label>Friend’s code<textarea id="theirs" placeholder="Paste here"></textarea></label></main>
 <footer><button id="mpx">Back</button><button id="conn">Connect</button><button id="go2" hidden>Start match</button></footer></div></div>
-<div id="menu"><h1>Slipjet</h1>
-<p>Slide, hop, fly and shoot. Pick your controls.</p>
-<p style="font-size:11px;opacity:.7">Icons: game-icons.net contributors (CC BY 3.0), some rotated</p><details><summary>How to play</summary><p><b>Move tricks:</b> slide while sprinting, jump out of it to keep speed, jump again in the air and hold for jetpack, jump facing a ledge to climb.<br><b>PC:</b> WASD, mouse, click shoot, right-click aim, Space, C slide/crouch, Shift dash, R reload, 1 2 3 weapons, G throw empty gun, Tab settings.<br><b>Phone:</b> left side moves, right side looks. Tap a gun to equip it, tap it again for the knife.</p></details>
-<button class="b" id="pc">Play on PC</button><button class="b" id="mob">Play on mobile</button><button class="b" id="mpb">Multiplayer (same Wi-Fi)</button></div>
+<div id="menu"><div class="hero"><h1>Slipjet</h1><p>Slide, hop, fly and shoot.</p><details><summary>How to play</summary><p><b>Move tricks:</b> slide while sprinting, jump out of it to keep speed, jump again in the air and hold for jetpack, jump facing a ledge to climb.<br><b>PC:</b> WASD, mouse, click shoot, right-click aim, Space, C slide/crouch, Shift dash, R reload, 1 2 3 weapons, G throw empty gun, Tab settings.<br><b>Phone:</b> left side moves, right side looks. Tap a gun to equip it, tap it again for the knife.</p></details><small>Icons: game-icons.net contributors (CC BY 3.0), some rotated</small></div>
+<nav><button class="b" id="pc">Play on PC</button><button class="b" id="mob">Play on mobile</button><button class="b" id="mpb">Rooms</button></nav></div>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -246,7 +302,8 @@ if(id==6){const t=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,16),M(S1));
 if(id==7){cyl(g,.028,.42,K1,0,-.035,-.3);for(let z=-.52;z<-.14;z+=.045)bm(g,.085,.02,.022,D,0,.085,z);bm(g,.012,.012,.3,S1,0,.11,.28);bm(g,.012,.09,.012,S1,0,.07,.42)}
 if(id==8){for(const x of[-1,1]){const l=cyl(g,.012,.3,S1,x*.07,-.12,-.6,'y',6);l.rotation.z=x*.35;bm(g,.035,.015,.05,D,x*.125,-.26,-.6)}bm(g,.13,.075,.05,D,0,.02,-1);for(let z=-.7;z<-.34;z+=.06)bm(g,.058,.01,.03,D,0,.05,z);bm(g,.09,.16,.03,D,0,-.02,.52)}
 if(id==9){cyl(g,.012,.09,S1,.075,.04,.1,'x');cyl(g,.026,.03,S1,.12,.02,.1,'x');for(const z of[-.42,-.14])bm(g,.092,.11,.022,K1,0,-.02,z);bm(g,.085,.14,.016,K1,0,-.06,.495)}}
-function build(i){const id=LO[i],w=G[id],g=models[i];g.clear();W[i]={...w,id,ammo:w.max,gone:0};
+function build(i){const id=LO[i],w=G[id],g=models[i];g.clear();W[i]={...w,id,ammo:w.max,gone:0};makeGun(g,id)}
+function makeGun(g,id){const w=G[id];
 for(const[a,b,c,col,y,z]of SHAPE[id])bm(g,a,b,c,col,0,y,z);gunParts(g,id,w.k);
 if(w.k=='sr'){for(const[r,l,z,col]of[[.03,.3,-.05,0x111111],[.052,.08,-.22,0x111111],[.045,.07,.11,0x111111],[.047,.012,.147,0x4fc3ff]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,10),M(col));m.rotation.x=Math.PI/2;m.position.set(0,.12,z);g.add(m)}mesh(g,.025,.05,.18,K1,0,.075,-.04)}
 else{for(const x of[-.035,.035])mesh(g,.008,.08,.02,0x111111,x,.13,0);mesh(g,.078,.008,.02,0x111111,0,.172,0)}}
@@ -431,16 +488,42 @@ if(face<.7)return;gl.position.copy(at).addScaledVector(f,.9);const s=(.9+d*.08)*
 function draw(){if(edit)sync();btns.forEach((x,n)=>{const[t,a,b,z]=L2[n];const g=t=='W1'?0:t=='W2'?1:-1;x.className=g>=0?'wp':t[0]=='F'?'fb':t=='STICK'?'sk':'';x.setAttribute('aria-label',t);const im=t=='FIRE 2'?'FIRE':t;const pic=['FIRE','JUMP','SCOPE','SLIDE','RELOAD'].includes(im);pic?x.dataset.i=im:delete x.dataset.i;x.dataset.n=g+1;x.innerHTML=pic?'':g>=0?`<svg viewBox="-70 140 650 240"><path transform="rotate(45 256 256)" d="${GUN[W[g].k=='sr'?1:0]}"/></svg><span></span>`:t=='STICK'?'<i id="knob"></i>':`<svg viewBox="0 0 512 512"><path d="${IC[t]||IC.CROUCH}"/></svg>`;x.style.cssText=`display:${touch||edit||g>=0||t=='SKILL'?'grid':'none'};left:${a*100}%;top:${b*100}%;width:${g>=0?z*2.2:z}px;height:${z}px;transform:translate(-50%,-50%);opacity:${L2[n][4]??1};border-color:${edit&&n==sel?'#ff7a1a':'#fff'};outline:${edit&&n==sel?'3px solid #ff7a1a':''}`})}
 const vtxt=()=>$('v-vol').textContent=Math.round(VOL*100)+'%';$('vol').value=VOL;vtxt();
 $('vol').oninput=e=>{VOL=+e.target.value;if(out)out.gain.value=VOL;vtxt();try{localStorage.setItem('slipjet-vol',VOL)}catch(e){}};
-const LD=document.createElement('div');LD.id='load';document.body.append(LD);let ls=0;
-function loadout(){const w=G[LO[ls]],bar=(n,v)=>`<div class="s"><span>${n}</span><u><i style="width:${cl(v,.05,1)*100}%"></i></u></div>`;
-LD.innerHTML=`<h2>Loadout</h2><div><b>Who</b>${HERO.map((h,i)=>`<button data-h="${i}" class="${i==hero?'on':''}">${h.n}</button>`).join('')}</div><small>${HERO[hero].a}: ${HERO[hero].d}</small><div>${[0,1].map(i=>`<button data-s="${i}" class="${i==ls?'on':''}">Slot ${i+1}: ${G[LO[i]].n}</button>`).join('')}</div>`+['smg','ar','sg','sr'].map(k=>`<div><b>${{smg:'SMG',ar:'AR',sg:'Shotgun',sr:'Sniper'}[k]}</b>${G.map((g,i)=>g.k==k?`<button data-g="${i}" class="${i==LO[ls]?'on':''}">${g.n}</button>`:'').join('')}</div>`).join('')+bar('Damage',w.dmg*w.pl/100)+bar('Fire rate',.065/w.cd)+bar('Mobility',(w.m-.8)/.3)+bar('Hip-fire',1-w.hp/.13)+bar('ADS speed',w.as/16)+bar('Range',w.r/60)+'<button data-x="1">Done</button>';LD.style.display='flex'}
-LD.onclick=e=>{const d=e.target.dataset;if(d.s){ls=+d.s}else if(d.g){equip(ls,+d.g)}else if(d.h){setHero(+d.h)}else if(d.x){LD.style.display='none';draw();return}else return;sfx('ui');loadout()};
-for(const[par,ref]of[[$('menu'),$('pc')],[$('set').querySelector('footer'),$('res')]]){const b=document.createElement('button');b.className='b';b.textContent='Loadout';b.onclick=loadout;par.insertBefore(b,ref)}
+const LD=document.createElement('div');LD.id='load';document.body.append(LD);let ls=0,tab=0,pv=null,spin=.6,held=null;
+const CLS={smg:'SMG',ar:'Assault rifle',sg:'Shotgun',sr:'Sniper'},banned=(k,i)=>RULE[k]&&RULE[k].includes(i);
+LD.innerHTML=`<style>#load{padding:8px 12px;gap:8px;align-items:stretch;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#3a2a35,#0b0b12 70%);font-family:"Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui}
+#load header{display:flex;gap:6px;align-items:center}#load header h2{margin-right:auto;font-size:26px;text-transform:uppercase;border-bottom:3px solid #ff7a1a}
+#load button{margin:0;border:0;border-left:3px solid #ffffff30;border-radius:0;background:#ffffff12;text-align:left;text-transform:uppercase;cursor:pointer}#load button.on{background:linear-gradient(90deg,#ff7a1a,#ff7a1a55);border-left-color:#fff;color:#fff}#load button:disabled{opacity:.3}
+#ldg{flex:1;min-height:0;display:grid;grid-template-columns:minmax(140px,1fr) 2fr minmax(140px,1fr);gap:10px}#ldl,#ldr{display:flex;flex-direction:column;gap:4px;overflow:auto;min-height:0;touch-action:pan-y}#ldl button{flex:none}
+#load small{display:block;opacity:.65;font-size:10px}#ldl h4{margin:6px 0 0;color:#ffb46b;font-size:11px;text-transform:uppercase}
+.ldsl{display:flex;gap:4px;position:sticky;top:0;background:#0d0c13;padding-bottom:4px}.ldsl button{flex:1;min-width:0}#load>button[data-x]{flex:none;align-self:flex-end;min-width:200px;padding:12px 24px;text-align:center;background:#ff7a1a;color:#10151f;border:0;font-size:17px;font-weight:900}@media(orientation:portrait){#load>button[data-x]{align-self:stretch}}#ldm{position:relative;min-height:0;touch-action:none;border-bottom:2px solid #ffffff20}#ldm canvas{position:absolute;inset:0;width:100%;height:100%}#ldn{position:absolute;left:0;bottom:6px;font:italic 900 30px inherit;font-size:30px;text-transform:uppercase;pointer-events:none}
+.lds{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin:2px 0 6px}.lds i{height:7px;background:#ffffff1c;transform:skewX(-20deg)}.lds i.f{background:#ffb020}
+@media(orientation:portrait){#ldg{grid-template-columns:1fr 1fr;grid-template-rows:40% 1fr}#ldm{grid-column:1/3;grid-row:1}}</style>
+<header><h2>Loadout</h2><button data-t="0">Weapons</button><button data-t="1">Character</button></header><div id="ldg"><div id="ldl"></div><div id="ldm"><canvas></canvas><div id="ldn"></div></div><div id="ldr"></div></div><button data-x="1">Done</button>`;
+function preview(){if(!pv){const c=LD.querySelector('canvas'),r=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true}),s=new THREE.Scene(),k=new THREE.PerspectiveCamera(30,1,.05,50),root=new THREE.Group();r.setPixelRatio(Math.min(2,devicePixelRatio));s.add(root,new THREE.HemisphereLight(0xffffff,0x332233,.95));const d=new THREE.DirectionalLight(0xffc48a,.9);d.position.set(2,3,2);s.add(d);pv={c,r,s,k,root}}
+const{root,k}=pv;root.clear();root.position.set(0,0,0);root.rotation.set(0,0,0);const o=new THREE.Group();root.add(o);
+if(tab)paint(soldier(o,0,0,0).g,hero);else makeGun(o,LO[ls]);
+const box=new THREE.Box3().setFromObject(o),c=box.getCenter(new V()),z=box.getSize(new V());o.position.sub(c);pv.fit=[Math.max(z.x,z.z)*1.1,z.y*1.2]}
+function spinLoop(){if(LD.style.display!='flex')return;requestAnimationFrame(spinLoop);const{c,r,s,k,root,fit}=pv,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+if(c.width!=Math.floor(w*r.getPixelRatio())||c.height!=Math.floor(h*r.getPixelRatio()))r.setSize(w,h,false);
+k.aspect=w/h;k.updateProjectionMatrix();const t=Math.tan(k.fov*Math.PI/360),d=Math.max(fit[0]/k.aspect,fit[1])/2/t+fit[0]/2;k.position.set(0,d*.12,d);k.lookAt(0,0,0);if(!held)spin+=.008;root.rotation.y=spin;r.render(s,k)}
+function loadout(){const open=LD.style.display=='flex',w=G[LO[ls]],L=$('ldl'),R=$('ldr');
+LD.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t==tab));
+const bar=(n,v)=>`<div>${n}<div class="lds">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(cl(v,.05,1)*10)?'f':''}"></i>`).join('')}</div></div>`;
+if(tab){const h=HERO[hero];L.innerHTML=HERO.map((q,i)=>`<button data-h="${i}" class="${i==hero?'on':''}" ${banned('heroes',i)?'disabled':''}>${q.n}<small>${banned('heroes',i)?'Banned':q.a}</small></button>`).join('');
+R.innerHTML=`<svg viewBox="0 0 512 512" style="width:54px;flex:none;fill:#ffb020"><path d="${h.ic}"/></svg><b>${h.a.toUpperCase()}</b><span>${h.d}</span><small>Cooldown ${h.cd} s</small>`;$('ldn').textContent=h.n}
+else{L.innerHTML='<div class="ldsl">'+[0,1].map(i=>`<button data-s="${i}" class="${i==ls?'on':''}"><small>Slot ${i+1}</small>${G[LO[i]].n}</button>`).join('')+'</div>'+Object.keys(CLS).map(c=>`<h4>${CLS[c]}</h4>`+G.map((g,i)=>g.k==c?`<button data-g="${i}" class="${i==LO[ls]?'on':''}" ${banned('guns',i)?'disabled':''}>${g.n}</button>`:'').join('')).join('');
+R.innerHTML=bar('Damage',w.dmg*w.pl/100)+bar('Fire rate',.065/w.cd)+bar('Mobility',(w.m-.8)/.3)+bar('Hip-fire',1-w.hp/.13)+bar('ADS speed',w.as/16)+bar('Range',w.r/60)+`<small>Magazine ${w.max} · ${w.k=='sg'?w.rl+' s per shell':'Reload '+w.rl+' s'}</small>`;$('ldn').innerHTML=`${w.n}<small>${CLS[w.k]}</small>`}
+LD.style.display='flex';preview();if(!open)spinLoop()}
+LD.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;if(d.t){tab=+d.t}else if(d.s){ls=+d.s}else if(d.g){equip(ls,+d.g)}else if(d.h){setHero(+d.h)}else if(d.x){LD.style.display='none';draw();return}sfx('ui');const y=$('ldl').scrollTop;loadout();$('ldl').scrollTop=y};
+{const m=LD.querySelector('#ldm');m.onpointerdown=e=>{held=e.clientX;m.setPointerCapture(e.pointerId)};m.onpointermove=e=>{if(held!==null){spin+=(e.clientX-held)/80;held=e.clientX}};m.onpointerup=m.onpointercancel=()=>held=null}
+for(const[par,ref]of[[$('menu'),$('pc')],[$('set').querySelector('footer'),$('res')]]){const b=document.createElement('button');b.className='b';b.textContent='Loadout';b.onclick=loadout;ref.before(b)}
 document.addEventListener('click',e=>{if(e.target.closest('#set button,#bar button'))sfx('ui')});
 const NAME={'FIRE':'Fire','FIRE 2':'Left fire',JUMP:'Jump',SLIDE:'Slide',DASH:'Dash',RELOAD:'Reload',THROW:'Throw',W1:'Weapon 1',W2:'Weapon 2',SKILL:'Ability',SCOPE:'Scope',MENU:'Menu',STICK:'Joystick'};
 function sync(){const a=L2[sel],o=Math.round((a[4]??1)*100);$('sn').textContent=NAME[a[0]];$('sz').value=a[3];$('vz').textContent=a[3];$('op').value=o;$('vo').textContent=o+'%'}
 $('sz').oninput=e=>{L2[sel][3]=+e.target.value;save();draw()};$('op').oninput=e=>{L2[sel][4]=e.target.value/100;save();draw()};
-$('reset').onclick=()=>{L2=DEF.map(a=>[...a]);save();draw()};$('mvp').onclick=()=>$('bar').classList.toggle('low');
+$('reset').onclick=()=>{L2=DEF.map(a=>[...a]);save();draw()};$('mvp').onclick=()=>{const m=$('bar').classList.toggle('min');$('mvp').textContent=m?'+':'–';$('mvp').setAttribute('aria-label',m?'Expand panel':'Collapse panel');if($('bar').style.left)place($('bar').offsetLeft,$('bar').offsetTop)};
+const place=(x,y)=>{const b=$('bar');b.style.transform='none';b.style.bottom='auto';b.style.left=Math.max(0,Math.min(innerWidth-b.offsetWidth,x))+'px';b.style.top=Math.max(0,Math.min(innerHeight-b.offsetHeight,y))+'px'};
+{const h=$('bar').querySelector('header');let d=null;h.onpointerdown=e=>{if(e.target.closest('button'))return;const q=$('bar').getBoundingClientRect();d=[e.clientX-q.left,e.clientY-q.top];h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(d)place(e.clientX-d[0],e.clientY-d[1])};h.onpointerup=h.onpointercancel=()=>d=null}
 document.querySelectorAll('#set nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#set section').forEach((q,n)=>q.hidden=n!=b.dataset.t);document.querySelectorAll('#set nav button').forEach(q=>q.classList.toggle('on',q==b))});
 $('edit').onclick=()=>{edit=true;$('set').style.display='none';$('bar').style.display='flex';draw()};
 $('done').onclick=()=>{edit=false;$('bar').style.display='none';$('set').style.display='flex';draw()};
@@ -499,28 +582,32 @@ let nick='Player'+(100+Math.random()*900|0);try{nick=localStorage.getItem('slipj
 const up=m=>hosting?fromPeer(0,m):net.send(0,JSON.stringify(m)),to=(id,m)=>id==0?fromHost(m):net.send(+id,JSON.stringify(m));
 const all=(m,skip)=>{for(const id in room.p)if(id!=skip)to(id,m)},send=o=>{if(live)up(o)};
 const cap=r=>r.squad?r.teams*r.per:16,count=()=>Object.keys(room.p).length,team=id=>room.squad?room.p[id].s/room.per|0:-1;
-const page=(title,html)=>{UI.style.display='flex';UI.innerHTML=`<div class="win"><header>${title}</header><main style="overflow:auto;max-height:75vh">${html}</main></div>`};
-const btn=(a,t,v='',off)=>`<button data-a="${a}" data-v="${v}" ${off?'disabled style="opacity:.4"':''}>${t}</button>`;
-function home(msg=''){page('Rooms',net?`<p>${msg}</p><p>Same Wi-Fi or hotspot. Name <input id="nick" maxlength="14" value="${esc(nick)}"></p><div class="btns">${btn('new','Create room')}${btn('list','Join room')}${btn('close','Back')}</div>`:`<p>Rooms work in the Android app only.</p>${btn('close','Back')}`)}
-function createPage(){const sel=(i,a)=>`<select id="${i}">${a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`,box=(c,v,t)=>`<label style="display:inline-block;margin:4px 8px"><input type="checkbox" class="${c}" value="${v}"> ${t}</label>`;
-page('Create room',`<label>Room name <input id="rn" maxlength="20" value="${esc(nick)}'s room"></label><label>Mode ${sel('md',[[0,'Solo (free-for-all)'],[1,'Squad']])}</label><label>Squad teams ${sel('tn',[[2,2],[3,3],[4,4]])} players per team ${sel('tp',[[4,4],[3,3],[2,2],[1,1]])}</label><label>Duration ${sel('du',[[5,'5 min'],[3,'3 min'],[10,'10 min'],[15,'15 min'],[20,'20 min']])}</label><p>Turn off ${box('off','nojet','Jetpack')}${box('off','nodash','Dash')}${box('off','noab','Abilities')}</p><p>Ban guns ${G.map((g,i)=>box('bg',i,g[0]||g.n)).join('')}</p><p>Ban characters ${HERO.map((h,i)=>box('bh',i,h.n)).join('')}</p><div class="btns">${btn('make','Create')}${btn('home','Back')}</div>`)}
-function make(){const v=i=>$(i).value,ticked=c=>[...UI.querySelectorAll('.'+c+':checked')].map(e=>e.value),guns=ticked('bg').map(Number),heroes=ticked('bh').map(Number);
+const page=(title,body,foot='',sub='')=>{UI.style.display='flex';UI.innerHTML=`<header><h2>${title}</h2><span>${sub}</span></header><main>${body}</main><footer>${foot}</footer>`};
+const btn=(a,t,v='',off,cls='')=>`<button class="${cls}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`,go_=(a,t,off)=>btn(a,t,'',off,'go');
+const hex=i=>'#'+TEAM[i][1].toString(16).padStart(6,'0');
+let asks='';
+function home(msg=''){net?page('Rooms',`${msg?`<p class="warn">${esc(msg)}</p>`:''}<label class="f">Your name<input id="nick" maxlength="14" value="${esc(nick)}"></label><div class="cards">${btn('new','<b>Create room</b><small>Set the rules and host</small>')}${btn('list','<b>Join room</b><small>Find rooms nearby</small>')}</div>`,btn('close','Back'),'Same Wi-Fi or hotspot'):page('Rooms','<p>Rooms work in the Android app only.</p>',btn('close','Back'))}
+function createPage(){const seg=(n,label,a)=>`<fieldset><legend>${label}</legend>${a.map(([v,t],i)=>`<label class="chip"><input type="radio" name="${n}" value="${v}" ${i?'':'checked'}><span>${t}</span></label>`).join('')}</fieldset>`,chips=(label,c,a)=>`<fieldset><legend>${label}</legend>${a.map(([v,t])=>`<label class="chip ban"><input type="checkbox" class="${c}" value="${v}"><span>${t}</span></label>`).join('')}</fieldset>`;
+page('Create room',`<div class="cols"><section><label class="f">Room name<input id="rn" maxlength="20" value="${esc(nick)}'s room"></label>${seg('md','Mode',[[0,'Solo'],[1,'Squad']])}<div class="sq">${seg('tn','Teams',[[2,2],[3,3],[4,4]])}${seg('tp','Players per team',[[4,4],[3,3],[2,2],[1,1]])}</div>${seg('du','Minutes',[[5,5],[3,3],[10,10],[15,15],[20,20]])}</section><section>${chips('Turn off','off',[['nojet','Jetpack'],['nodash','Dash'],['noab','Abilities']])}${chips('Ban guns','bg',G.map((g,i)=>[i,g.n]))}${chips('Ban characters','bh',HERO.map((h,i)=>[i,h.n]))}</section></div>`,btn('home','Back')+go_('make','Create room'))}
+function make(){const v=n=>UI.querySelector(`[name=${n}]:checked`).value,ticked=c=>[...UI.querySelectorAll('.'+c+':checked')].map(e=>e.value),guns=ticked('bg').map(Number),heroes=ticked('bh').map(Number);
 if(G.length-guns.length<2)return toast('Leave at least 2 guns');
-room={name:v('rn')||'Room',squad:+v('md'),teams:+v('tn'),per:+v('tp'),mins:+v('du'),guns,heroes,p:{0:{n:nick,s:0,k:0}}};for(const k of ticked('off'))room[k]=true;if(heroes.length>=HERO.length)room.noab=true;
-hosting=true;my=0;net.host(info());lobby()}
+room={name:$('rn').value.trim()||'Room',squad:+v('md'),teams:+v('tn'),per:+v('tp'),mins:+v('du'),guns,heroes,p:{0:{n:nick,s:0,k:0}}};for(const k of ticked('off'))room[k]=true;if(heroes.length>=HERO.length)room.noab=true;
+hosting=true;my=0;asks='';net.host(info());lobby()}
 const info=()=>JSON.stringify({name:room.name,squad:room.squad,n:count(),max:cap(room),live});
-function list(){page('Join room',Object.entries(found).map(([ip,r])=>btn('join',`${esc(r.name)} · ${r.squad?'Squad':'Solo'} · ${+r.n}/${+r.max}${r.live?' · playing':''}`,ip)).join('<br>')||'<p>Searching… tap Refresh if nothing shows.</p>');UI.querySelector('main').innerHTML+=`<div class="btns">${btn('list','Refresh')}${btn('home','Back')}</div>`}
+function list(done){const a=Object.entries(found);page('Join room',a.map(([ip,r])=>btn('join',`<b>${esc(r.name)}</b><em>${r.squad?'Squad':'Solo'}</em><i>${r.live?'Playing':r.n>=r.max?'Full':'Open'} · ${+r.n}/${+r.max}</i>`,ip,0,'row'+(r.live||r.n>=r.max?' dim':''))).join('')||`<p class="mid">${done?'No rooms found. Check that the host is on the same Wi-Fi, then refresh.':'Searching for rooms…'}</p>`,btn('home','Back')+go_('list','Refresh'),a.length+' found')}
+function search(){found={};net.find();list();const f=found;setTimeout(()=>{if(f===found&&!room&&UI.querySelector('.mid')&&!Object.keys(f).length)list(true)},4000)}
 function lobby(){if(live)return;const at={};for(const id in room.p)at[room.p[id].s]=id;
-const cell=s=>btn('slot',at[s]===undefined?'Empty':esc(room.p[at[s]].n)+(at[s]==my?' (you)':''),s);
-const slots=room.squad?TEAM.slice(0,room.teams).map((t,i)=>`<div><b style="color:#${t[1].toString(16)}">${t[0]}</b><br>${[...Array(room.per)].map((_,j)=>cell(i*room.per+j)).join('<br>')}</div>`).join(''):Object.values(room.p).map(p=>`<div>${esc(p.n)}</div>`).join('');
-page(esc(room.name),`<p>${room.squad?'Squad':'Solo'} · ${room.mins} min · ${count()}/${cap(room)}</p><div style="display:flex;gap:12px;flex-wrap:wrap">${slots}</div><div id="ask"></div><div class="btns">${hosting?btn('go','Start match','',count()<2):'<p>Waiting for the host to start.</p>'}${btn('load','Loadout')}${btn('exit','Leave')}</div>`)}
-function sync(){net.info(info());all({t:'room',room})}
+const who=(id,s)=>id===undefined?'<span class="free">+ Empty</span>':`<b>${esc(room.p[id].n)}</b><small>${id==my?'You':''}${id==0?' Host':''}</small>`;
+const slots=room.squad?`<div class="teams">${TEAM.slice(0,room.teams).map((t,i)=>`<div class="team" style="--c:${hex(i)}"><h3>${t[0]}</h3>${[...Array(room.per)].map((_,j)=>{const s=i*room.per+j;return btn('slot',who(at[s]),s,0,'slot'+(at[s]==my?' me':''))}).join('')}</div>`).join('')}</div>`:`<div class="solo">${Object.keys(room.p).map(id=>`<div class="slot${id==my?' me':''}">${who(id)}</div>`).join('')}</div>`;
+const rules=[room.squad?'Squad':'Solo',room.mins+' min',room.nojet&&'No jetpack',room.nodash&&'No dash',room.noab&&'No abilities',room.guns.length&&'Banned: '+room.guns.map(i=>G[i].n).join(', '),room.heroes.length&&'Banned: '+room.heroes.map(i=>HERO[i].n).join(', ')].filter(Boolean);
+page(esc(room.name),`<div class="tags">${rules.map(t=>`<span>${t}</span>`).join('')}</div><div id="ask">${asks}</div>${slots}`,btn('exit','Leave')+btn('load','Loadout')+(hosting?go_('go',count()<2?'Need 2 players':'Start match',count()<2):'<span class="wait">Waiting for the host…</span>'),`${count()}/${cap(room)} players`)}
+function syncRoom(){net.info(info());all({t:'room',room})}
 // host side
 function fromPeer(id,m){if(!room)return;const p=room.p[id];
-if(m.t=='hello'){if(live||count()>=cap(room)){to(id,{t:'no',why:live?'Match in progress':'This room is full'});return net.kick(+id)}let s=0;while(Object.values(room.p).some(q=>q.s==s))s++;room.p[id]={n:String(m.n).slice(0,14),s,k:0};to(id,{t:'you',id});return sync()}
+if(m.t=='hello'){if(live||count()>=cap(room)){to(id,{t:'no',why:live?'Match in progress':'This room is full'});return net.kick(+id)}let s=0;while(Object.values(room.p).some(q=>q.s==s))s++;room.p[id]={n:String(m.n).slice(0,14),s,k:0};to(id,{t:'you',id});return syncRoom()}
 if(!p)return;
-if(m.t=='move'){const s=+m.s;if(live||!room.squad||!(s>=0&&s<cap(room))||s==p.s)return;const o=Object.keys(room.p).find(i=>room.p[i].s==s);if(o===undefined){p.s=s;sync()}else{pend[id]=o;to(o,{t:'ask',from:id,n:p.n})}}
-else if(m.t=='rep'){const a=room.p[m.from];if(live||!a||pend[m.from]!=id)return;delete pend[m.from];if(m.ok){[a.s,p.s]=[p.s,a.s];sync()}else to(m.from,{t:'msg',m:p.n+' declined the swap'})}
+if(m.t=='move'){const s=+m.s;if(live||!room.squad||!(s>=0&&s<cap(room))||s==p.s)return;const o=Object.keys(room.p).find(i=>room.p[i].s==s);if(o===undefined){p.s=s;syncRoom()}else{pend[id]=o;to(o,{t:'ask',from:id,n:p.n})}}
+else if(m.t=='rep'){const a=room.p[m.from];if(live||!a||pend[m.from]!=id)return;delete pend[m.from];if(m.ok){[a.s,p.s]=[p.s,a.s];syncRoom()}else to(m.from,{t:'msg',m:p.n+' declined the swap'})}
 else if(m.t=='hit'){if(room.p[m.to])to(m.to,{t:'hit',n:m.n,id})}
 else{if(m.t=='dead'){const k=room.p[m.by];if(k){k.k++;to(m.by,{t:'kill'})}all({t:'score',p:room.p})}all({...m,id},id)}}
 function go(){if(count()<2)return;live=true;for(const i in room.p)room.p[i].k=0;net.info(info());const ms=room.mins*6e4;all({t:'start',room,ms});setTimeout(finish,ms,room)}
@@ -531,7 +618,7 @@ if(m.t=='you')my=m.id;
 else if(m.t=='no'){leave();home(m.why);toast(m.why)}
 else if(m.t=='room'){room=m.room;for(const i in others)if(!room.p[i])drop(i);lobby()}
 else if(m.t=='msg')toast(m.m);
-else if(m.t=='ask'){const a=$('ask');if(a)a.innerHTML=`<p>${esc(m.n)} wants to swap slots. ${btn('yes','Accept',m.from)}${btn('nah','Decline',m.from)}</p>`;else up({t:'rep',from:m.from,ok:false})}
+else if(m.t=='ask'){const a=$('ask');if(a)a.innerHTML=asks=`<div class="ask"><span>${esc(m.n)} wants to swap slots</span>${btn('yes','Accept',m.from,0,'go')}${btn('nah','Decline',m.from)}</div>`;else up({t:'rep',from:m.from,ok:false})}
 else if(m.t=='start')begin(m);
 else if(m.t=='end')end(m.p);
 else if(!live)return;
@@ -549,7 +636,7 @@ const hud=()=>{$('php').style.width=hp+'%';$('phn').textContent=hp;if(!live)retu
 function board(p){const t={};for(const i in p){const k=room.squad?TEAM[p[i].s/room.per|0][0]:p[i].n;t[k]=(t[k]||0)+p[i].k}return Object.entries(t).sort((a,b)=>b[1]-a[1])}
 function spawn(){const foes=Object.values(others).filter(o=>!o.ally),far=a=>Math.min(999,...foes.map(o=>Math.hypot(a[0]-o.to[0],a[2]-o.to[2])));
 P.p.set(...[...SPAWN].sort((a,b)=>far(b)-far(a))[Math.random()*3|0]);P.v.set(0,0,0);climb=null;slide=0;dash=0;fuel=100;hp=100;safe=2;W.forEach(w=>{if(w.max){w.ammo=w.max;w.gone=0}});reload=0;zip=null;hist=[];hud()}
-function begin(m){room=m.room;RULE=room;live=true;ends=Date.now()+m.ms;dum.forEach(d=>{d.down=Infinity;d.g.visible=false});
+function begin(m){asks='';room=m.room;RULE=room;live=true;ends=Date.now()+m.ms;dum.forEach(d=>{d.down=Infinity;d.g.visible=false});
 const ok=G.map((_,i)=>i).filter(i=>!room.guns.includes(i));LO.forEach((id,n)=>{if(room.guns.includes(id))equip(n,ok.find(i=>i!=LO[1-n]))});
 if(room.heroes.includes(hero)&&!room.noab)setHero(HERO.findIndex((_,i)=>!room.heroes.includes(i)));
 for(const id in room.p){if(id==my)continue;const s=SPAWN[id%8],man=soldier(S,...s),g=man.g,ally=room.squad&&team(id)==team(my);man.head.userData.head=1;
@@ -561,19 +648,19 @@ UI.style.display='none';start(matchMedia('(pointer:coarse)').matches)}
 function drop(i){const o=others[i];if(!o)return;S.remove(o.g);dum.splice(dum.indexOf(o),1);delete others[i]}
 function clear(){live=false;RULE={};foe=null;clearInterval(timer);for(const i in others)drop(i);bodies.forEach(b=>S.remove(b.g));bodies=[];dum.forEach(d=>{d.down=0;d.hp=100;d.g.visible=true});document.body.classList.remove('mp')}
 function toMenu(){run=false;$('set').style.display='none';$('menu').style.display='flex';document.exitPointerLock&&document.exitPointerLock()}
-function end(p){room.p=p;const b=board(p);clear();toMenu();page('Time up',`${b.map((r,i)=>`<p>${i+1}. ${esc(r[0])}: ${r[1]}</p>`).join('')}${btn('lobby','Back to room')}`)}
-function leave(){if(net)net.stop();clear();room=null;hosting=false;pend={}}
+function end(p){room.p=p;const b=board(p);clear();toMenu();page('Time up',b.map((r,i)=>`<div class="row res${i?'':' win1'}"><em>${i+1}</em><b>${esc(r[0])}</b><i>${r[1]} kill${r[1]==1?'':'s'}</i></div>`).join(''),go_('lobby','Back to room'),b[1]&&b[0][1]==b[1][1]?'Draw':esc(b[0]?b[0][0]:'')+' wins')}
+function leave(){asks='';if(net)net.stop();clear();room=null;hosting=false;pend={}}
 function netTick(dt){safe-=dt;bodies=bodies.filter(b=>{b.t+=dt;L(b.g.rotation,'x',1.55,Math.min(1,dt*9));if(b.t<1.6)return true;S.remove(b.g)});if(!live)return;foe={};
 for(const o of Object.values(others)){const q=o.g.position,k=Math.min(1,dt*15),x=q.x,z=q.z;L(q,'x',o.to[0],k);L(q,'y',o.to[1],k);L(q,'z',o.to[2],k);o.g.rotation.y=o.yaw;pose(o.man,dt,Math.hypot(q.x-x,q.z-z)/(dt||1),o.low,o.sl,o.air,o.q,o.w);if(o.z&&!o.ally)foe=o}}
 UI.onclick=e=>{const{a,v}=e.target.dataset;if(!a)return;const n=$('nick');if(n){nick=n.value.trim()||nick;try{localStorage.setItem('slipjet-nick',nick)}catch(e){}}
-({home:()=>{leave();home()},new:createPage,make,close:()=>UI.style.display='none',list:()=>{found={};net.find();list()},
+({home:()=>{leave();home()},new:createPage,make,close:()=>UI.style.display='none',list:search,
 join:()=>{const r=found[v];if(r.n>=r.max)return toast('This room is full');if(r.live)return toast('Match in progress');net.connect(v)},
-slot:()=>up({t:'move',s:+v}),yes:()=>{up({t:'rep',from:v,ok:true});$('ask').innerHTML=''},nah:()=>{up({t:'rep',from:v,ok:false});$('ask').innerHTML=''},
-go,lobby,exit:()=>{leave();home()},load:()=>$('load').style.display='flex'})[a]()};
+slot:()=>up({t:'move',s:+v}),yes:()=>{asks='';$('ask').innerHTML='';up({t:'rep',from:v,ok:true})},nah:()=>{asks='';$('ask').innerHTML='';up({t:'rep',from:v,ok:false})},
+go,lobby,exit:()=>{leave();home()},load:loadout})[a]()};
 window.onRoom=(ip,j)=>{if($('nick'))return;const s=JSON.stringify(found[ip]);found[ip]=JSON.parse(j);if(s!==JSON.stringify(found[ip]))list()};
 window.onNetUp=()=>up({t:'hello',n:nick});
 window.onNet=(id,line)=>{let m;try{m=JSON.parse(line)}catch(e){return}hosting?fromPeer(+id,m):fromHost(m)};
-window.onNetGone=id=>{if(!room&&hosting)return;if(!hosting){leave();toMenu();return home('Lost connection to the host.')}if(!room.p[id])return;delete room.p[id];drop(id);if(live){all({t:'score',p:room.p});net.info(info())}else sync()};
+window.onNetGone=id=>{if(!room&&hosting)return;if(!hosting){leave();toMenu();return home('Lost connection to the host.')}if(!room.p[id])return;delete room.p[id];drop(id);if(live){all({t:'score',p:room.p});net.info(info())}else syncRoom()};
 window.onLanError=t=>{leave();home(t)};
 $('mpb').textContent='Rooms';$('mpb').onclick=()=>room?lobby():home();$('quit').onclick=()=>{leave();toMenu()};
 requestAnimationFrame(loop);
