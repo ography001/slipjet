@@ -16,7 +16,8 @@ jobs:
           gradle-version: '8.7'
       - name: Arrange files and bundle the 3D library for offline play
         run: |
-          mkdir -p src assets
+          mkdir -p src assets res/drawable
+          cp icon.png res/drawable/
           cp MainActivity.java src/
           cp index.html assets/
           curl -fL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o assets/three.min.js
