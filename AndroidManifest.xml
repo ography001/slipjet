@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
-    <application android:label="Slipjet" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+    <application android:icon="@drawable/icon" android:label="Slipjet" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
         <activity android:name="com.slipjet.game.MainActivity" android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
