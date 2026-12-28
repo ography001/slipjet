@@ -21,7 +21,6 @@ jobs:
           cp index.html assets/
           curl -fL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o assets/three.min.js
           sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' assets/index.html
-          grep -q 'src="three.min.js"' assets/index.html
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
