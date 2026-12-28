@@ -2,7 +2,9 @@ package com.slipjet.game;
 
 import android.app.Activity;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -87,7 +89,61 @@ public class MainActivity extends Activity {
         js(gen, "onNetGone", String.valueOf(pid), "");
     }
 
+    /** Raw mouse input while playing: the cursor is hidden and never stops at the screen edge. */
+    private void capture(boolean on) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        turnX = turnY = 0;
+        if (!on) { web.releasePointerCapture(); return; }
+        web.setFocusableInTouchMode(true);
+        web.requestFocus();
+        web.setOnCapturedPointerListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_MOVE) {
+                float x = 0, y = 0;
+                for (int i = 0; i < e.getHistorySize(); i++) {
+                    x += e.getHistoricalAxisValue(MotionEvent.AXIS_RELATIVE_X, i);
+                    y += e.getHistoricalAxisValue(MotionEvent.AXIS_RELATIVE_Y, i);
+                }
+                x += e.getAxisValue(MotionEvent.AXIS_RELATIVE_X);
+                y += e.getAxisValue(MotionEvent.AXIS_RELATIVE_Y);
+                turnX += x;
+                turnY += y;
+                turn();
+            } else if (a == MotionEvent.ACTION_BUTTON_PRESS || a == MotionEvent.ACTION_BUTTON_RELEASE) {
+                int b = e.getActionButton() == MotionEvent.BUTTON_PRIMARY ? 0 : 2;
+                page("onNativeButton(" + b + "," + (a == MotionEvent.ACTION_BUTTON_PRESS) + ")");
+            } else if (a == MotionEvent.ACTION_SCROLL) {
+                page("onNativeWheel()");
+            }
+            return true;
+        });
+        web.requestPointerCapture();
+    }
+
+    private float turnX, turnY;
+    private boolean turning;
+
+    /** Only one movement is ever on its way to the page; the rest add up meanwhile, so nothing queues. */
+    private void turn() {
+        if (turning || (turnX == 0 && turnY == 0)) return;
+        turning = true;
+        String call = "window.onNativeMouse&&onNativeMouse(" + turnX + "," + turnY + ")";
+        turnX = turnY = 0;
+        web.evaluateJavascript(call, done -> {
+            turning = false;
+            turn();
+        });
+    }
+
+    private void page(String call) { web.evaluateJavascript("window." + call, null); }
+
+    @Override public void onPointerCaptureChanged(boolean on) {
+        super.onPointerCaptureChanged(on);
+        page("onNativeLock&&onNativeLock(" + on + ")");
+    }
+
     class Lan {
+        @JavascriptInterface public void capture(boolean on) { runOnUiThread(() -> MainActivity.this.capture(on)); }
         @JavascriptInterface public void stop() { stopLan(); }
         @JavascriptInterface public void info(String json) { info = json; }
         @JavascriptInterface public void kick(int pid) { Peer p = peers.get(pid); if (p != null) p.close(); }
