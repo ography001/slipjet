@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -14,6 +15,8 @@ import org.json.JSONObject;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -68,10 +71,15 @@ public class MainActivity extends Activity {
     private static class Peer {
         final Socket s;
         final ExecutorService out = Executors.newSingleThreadExecutor();
+        volatile boolean web;               // a browser player
         Peer(Socket s) { this.s = s; }
         void send(String line) {
+            byte[] data = (web ? line : line + "\n").getBytes(StandardCharsets.UTF_8);
+            raw(web ? frame(1, data) : data);
+        }
+        void raw(byte[] bytes) {
             try { out.execute(() -> {
-                try { s.getOutputStream().write((line + "\n").getBytes(StandardCharsets.UTF_8)); }
+                try { s.getOutputStream().write(bytes); }
                 catch (IOException e) { shut(); }
             }); } catch (RejectedExecutionException ignored) {}
         }
@@ -80,13 +88,141 @@ public class MainActivity extends Activity {
     }
 
     private void listen(int gen, int pid, Peer p) {
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(p.s.getInputStream(), StandardCharsets.UTF_8))) {
+        try {
+            InputStream in = new BufferedInputStream(p.s.getInputStream());
             String line;
-            while (gen == run && (line = r.readLine()) != null) js(gen, "onNet", String.valueOf(pid), line);
+            while (gen == run && (line = readLine(in)) != null) js(gen, "onNet", String.valueOf(pid), line);
         } catch (IOException ignored) {}
+        gone(gen, pid, p);
+    }
+
+    private void gone(int gen, int pid, Peer p) {
         peers.remove(pid, p);
         p.close();
         js(gen, "onNetGone", String.valueOf(pid), "");
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        for (int c; (c = in.read()) != -1; ) {
+            if (c == '\n') return new String(line.toByteArray(), StandardCharsets.UTF_8).replace("\r", "");
+            if (line.size() > 1 << 20) break;
+            line.write(c);
+        }
+        return null;
+    }
+
+    /** Sorts a new connection: an app player, a browser asking for the game, or a browser joining. */
+    private void greet(int gen, int pid, Socket s) {
+        Peer p = new Peer(s);
+        boolean joined = false;
+        try {
+            s.setSoTimeout(10000);
+            InputStream in = new BufferedInputStream(s.getInputStream());
+            String first = readLine(in);
+            if (first == null || gen != run) return;
+            if (!first.startsWith("GET ")) {            // app player
+                s.setSoTimeout(0);
+                peers.put(pid, p);
+                joined = true;
+                js(gen, "onNet", String.valueOf(pid), first);
+                String line;
+                while (gen == run && (line = readLine(in)) != null) js(gen, "onNet", String.valueOf(pid), line);
+                return;
+            }
+            String path = first.split(" ")[1], key = null, header;
+            while ((header = readLine(in)) != null && !header.isEmpty())
+                if (header.toLowerCase(Locale.ROOT).startsWith("sec-websocket-key:")) key = header.substring(18).trim();
+            OutputStream o = s.getOutputStream();
+            if (key == null) { serve(o, path); return; }
+            String accept = Base64.encodeToString(MessageDigest.getInstance("SHA-1")
+                    .digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII)), Base64.NO_WRAP);
+            o.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
+                    + accept + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            s.setSoTimeout(0);
+            p.web = true;
+            peers.put(pid, p);
+            joined = true;
+            frames(gen, pid, p, new DataInputStream(in));
+        } catch (IOException | NoSuchAlgorithmException | ArrayIndexOutOfBoundsException ignored) {
+        } finally {
+            if (joined) gone(gen, pid, p);
+            else p.close();
+        }
+    }
+
+    private void serve(OutputStream o, String path) throws IOException {
+        byte[] body = null;
+        String type = "text/html; charset=utf-8";
+        if (path.equals("/room")) {
+            body = info.getBytes(StandardCharsets.UTF_8);
+            type = "application/json";
+        } else if (path.equals("/") || path.startsWith("/?") || path.equals("/index.html")) {
+            try (InputStream page = getAssets().open("index.html")) {
+                ByteArrayOutputStream all = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                for (int n; (n = page.read(buf)) != -1; ) all.write(buf, 0, n);
+                body = all.toByteArray();
+            }
+        }
+        String status = body == null ? "404 Not Found" : "200 OK";
+        if (body == null) body = new byte[0];
+        o.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
+                + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        o.write(body);
+        o.flush();
+    }
+
+    /** Reads WebSocket messages from a browser player. */
+    private void frames(int gen, int pid, Peer p, DataInputStream in) throws IOException {
+        ByteArrayOutputStream message = new ByteArrayOutputStream();
+        while (gen == run) {
+            int head = in.readUnsignedByte(), next = in.readUnsignedByte(), op = head & 15;
+            long len = next & 127;
+            if (len == 126) len = in.readUnsignedShort();
+            else if (len == 127) len = in.readLong();
+            if (len < 0 || len + message.size() > 1 << 20 || (next & 128) == 0) return;
+            byte[] mask = new byte[4], data = new byte[(int) len];
+            in.readFully(mask);
+            in.readFully(data);
+            for (int i = 0; i < data.length; i++) data[i] ^= mask[i % 4];
+            if (op == 8) return;                                    // closed
+            if (op == 9) { p.raw(frame(10, data)); continue; }      // ping
+            if (op > 2) continue;
+            message.write(data);
+            if ((head & 128) != 0) {
+                js(gen, "onNet", String.valueOf(pid), new String(message.toByteArray(), StandardCharsets.UTF_8));
+                message.reset();
+            }
+        }
+    }
+
+    private static byte[] frame(int op, byte[] data) {
+        ByteArrayOutputStream f = new ByteArrayOutputStream(data.length + 10);
+        f.write(128 | op);
+        if (data.length < 126) f.write(data.length);
+        else if (data.length < 65536) { f.write(126); f.write(data.length >> 8); f.write(data.length & 255); }
+        else { f.write(127); for (int i = 7; i >= 0; i--) f.write((int) ((long) data.length >> (8 * i)) & 255); }
+        f.write(data, 0, data.length);
+        return f.toByteArray();
+    }
+
+    /** The host's address on the Wi-Fi or hotspot, for browser players to type in. */
+    private static String address() {
+        String other = "";
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                String name = n.getName();
+                if (!n.isUp() || n.isLoopback() || name.matches("(rmnet|ccmni|tun|dummy).*")) continue;
+                for (InetAddress a : Collections.list(n.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                    String url = "http://" + a.getHostAddress() + ":" + TCP;
+                    if (name.matches("(wlan|swlan|softap|ap).*")) return url;
+                    other = url;
+                }
+            }
+        } catch (SocketException ignored) {}
+        return other;
     }
 
     /** Raw mouse input while playing: the cursor is hidden and never stops at the screen edge. */
@@ -144,6 +280,7 @@ public class MainActivity extends Activity {
 
     class Lan {
         @JavascriptInterface public void capture(boolean on) { runOnUiThread(() -> MainActivity.this.capture(on)); }
+        @JavascriptInterface public String address() { return MainActivity.address(); }
         @JavascriptInterface public void stop() { stopLan(); }
         @JavascriptInterface public void info(String json) { info = json; }
         @JavascriptInterface public void kick(int pid) { Peer p = peers.get(pid); if (p != null) p.close(); }
@@ -177,9 +314,7 @@ public class MainActivity extends Activity {
                         final Socket s = ss.accept();
                         s.setTcpNoDelay(true);
                         final int pid = next;
-                        final Peer p = new Peer(s);
-                        peers.put(pid, p);
-                        new Thread(() -> listen(gen, pid, p)).start();
+                        new Thread(() -> greet(gen, pid, s)).start();
                     }
                 } catch (IOException e) {
                     js(gen, "onLanError", "Couldn't host. Check Wi-Fi or hotspot and try again.", "");
