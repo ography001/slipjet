@@ -18,6 +18,10 @@ jobs:
         run: |
           mkdir -p src assets res/drawable
           cp icon.png res/drawable/
+          # adaptive icon (Android 8+): the artwork fills whatever shape the launcher uses
+          mkdir -p res/drawable-nodpi res/drawable-anydpi-v26
+          cp icon_layer.png res/drawable-nodpi/
+          printf '%s' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/icon_layer"/><foreground android:drawable="@android:color/transparent"/></adaptive-icon>' > res/drawable-anydpi-v26/icon.xml
           cp MainActivity.java src/
           cp index.html assets/
           curl -fL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o assets/three.min.js
@@ -25,5 +29,5 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Slipjet-apk
+          name: Jetbreak-apk
           path: build/outputs/apk/debug/*.apk
