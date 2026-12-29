@@ -5044,7 +5044,7 @@ function openSet(){run=false;zipSound(false);waitKey=null;drawKeys();nativeLock(
 function resume(){run=true;R.domElement.style.cursor=touch?'':'none';$('set').style.display=$('menu').style.display='none';draw();lock()}
 function start(m){touch=m;if(m)try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}try{audio()}catch(e){}resume()}
 $('pc').onclick=()=>start(false);$('mob').onclick=()=>start(true);$('res').onclick=resume;
-$('bot').onclick=()=>{bots=(bots+1)%3;$('bot').textContent=['Standing still','Strafing','Jumping'][bots]};
+$('bot').onclick=()=>{bots=(bots+1)%6;$('bot').textContent=['Standing still','Strafing','Jumping','Fight: Easy','Fight: Normal','Fight: Hard'][bots];dum.forEach(d=>{if(d.net||d.decoy)return;d.ai=null;d.g.position.copy(d.home)})};
 const optText=()=>{$('adsm').textContent=OPT.hold?'Hold':'Tap';$('stm').textContent=OPT.fixed?'Fixed':'Follow';$('cm').textContent=OPT.crouch?'Hold':'Tap';$('ar').textContent=OPT.auto?'On':'Off'},flip=k=>{OPT[k]=!OPT[k];scope=false;optText();try{localStorage.setItem('slipjet-opt',JSON.stringify(OPT))}catch(e){}};
 optText();$('bot').textContent='Standing still';$('adsm').onclick=()=>flip('hold');$('stm').onclick=()=>flip('fixed');$('cm').onclick=()=>flip('crouch');$('ar').onclick=()=>flip('auto');const evText=()=>$('ev').textContent=['Low','Medium','High'][OPT.vis??1];evText();$('ev').onclick=()=>{OPT.vis=((OPT.vis??1)+1)%3;evText();try{localStorage.setItem('slipjet-opt',JSON.stringify(OPT))}catch(e){}};
 $('plat').onclick=()=>{$('set').style.display='none';$('menu').style.display='flex'};
@@ -5060,6 +5060,44 @@ function useRec(){const r=recommend();FCAP=r.fps;GFX=r.gfx;saveCap();applyGfx()}
 function applyGfx(){res=gfxRes();R.setPixelRatio(res);rt.setSize(...[[384,384],[512,512],[768,768]][GFX]);dust.visible=GFX>0;S.fog.near=GFX?28:18;S.fog.far=GFX?155:110;fpsEl.style.display=FPS?'':'none';onresize();
 document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',+b.dataset.g==GFX));$('fpsb').textContent=FPS?'On':'Off';document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f==(FCAP??60)));try{localStorage.setItem('slipjet-gfx',GFX);localStorage.setItem('slipjet-fps',FPS?1:0)}catch(e){}}
 function perf(now){if(FPS){fpsN++;if(now-fpsT>500){fpsEl.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now}}if(!run){since=0;return}if(!since){since=now;frames=0;return}frames++;if(now-since<2000)return;const fps=frames*1000/(now-since);since=now;frames=0;if(fps<Math.min((FCAP??60)||60,refresh())*.8&&res>.75){res=Math.max(.75,res-.25);R.setPixelRatio(res);onresize()}}
+// ---- fighting bots (practice only): they move, take cover behind walls, slide, jump, dash and shoot ----
+const SKILL_LV=[
+{name:'Easy',speed:5.5,react:.9,aim:.16,dmg:5,gap:.34,turn:3,max:2,slide:0,jump:.15,dash:0},
+{name:'Normal',speed:7.5,react:.55,aim:.27,dmg:7,gap:.24,turn:5,max:3,slide:.2,jump:.3,dash:0},
+{name:'Hard',speed:9.5,react:.28,aim:.5,dmg:10,gap:.15,turn:9,max:4,slide:.4,jump:.45,dash:.3}];
+let botHurt=99;
+// does the straight line from a to b pass through any wall?
+function botSees(a,b){for(const[lo,hi]of boxes){let t0=0,t1=1;for(let k=0;k<3;k++){const d=b[k]-a[k];if(Math.abs(d)<1e-6){if(a[k]<lo[k]||a[k]>hi[k]){t0=2;break}continue}let u=(lo[k]-a[k])/d,v=(hi[k]-a[k])/d;if(u>v){const w=u;u=v;v=w}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)break}if(t0<=t1)return false}return true}
+const botBlocked=(x,y,z)=>boxes.some(([a,b])=>x>a[0]-.35&&x<b[0]+.35&&z>a[2]-.35&&z<b[2]+.35&&b[1]>y+.6&&a[1]<y+1.7);
+const botFloor=(x,y,z)=>{let f=-99;for(const[a,b]of boxes)if(x>a[0]-.2&&x<b[0]+.2&&z>a[2]-.2&&z<b[2]+.2&&b[1]<=y+.6&&b[1]>f)f=b[1];return f};
+function botAI(d,i,dt){const S_=SKILL_LV[bots-3],q=d.g.position,b=d.ai||(d.ai={vy:0,think:Math.random()*.2,side:1,swap:0,seen:0,cool:1,clip:20,slide:0,dash:0,sees:false,goal:null,was:false});
+if(d.down){b.was=true;return}if(b.was){d.ai=null;q.copy(d.home);return}
+if(i==0){botHurt+=dt;if(!dead&&botHurt>5&&hp<100){const old=Math.ceil(hp);hp=Math.min(100,hp+14*dt);if(Math.ceil(hp)!==old)hud()}}
+const dx=P.p.x-q.x,dz=P.p.z-q.z,dist=Math.hypot(dx,dz)||1;
+if((b.think-=dt)<=0){b.think=.15+Math.random()*.1;b.sees=!dead&&dist<70&&botSees([q.x,q.y+1.5,q.z],[P.p.x,P.p.y+1.3,P.p.z]);if(b.sees)b.goal=[P.p.x,P.p.z]}
+b.seen=b.sees?b.seen+dt:0;
+if((b.swap-=dt)<=0){b.swap=.6+Math.random()*1.3;b.side=Math.random()<.5?-1:1;
+if(b.sees&&Math.random()<S_.slide&&b.slide<=0)b.slide=.55;if(Math.random()<S_.jump&&b.vy===0)b.vy=8;if(b.sees&&Math.random()<S_.dash)b.dash=.18;
+if(!b.sees&&(!b.goal||Math.random()<.4))b.goal=[d.home.x+(Math.random()-.5)*30,d.home.z+(Math.random()-.5)*30]}
+b.slide-=dt;b.dash-=dt;
+// where to go: hold a fighting distance and strafe, otherwise head to the last sighting
+let mx=0,mz=0;if(b.sees){const push=dist>18?1:dist<8?-1:0;mx=dx/dist*push-dz/dist*b.side;mz=dz/dist*push+dx/dist*b.side}else if(b.goal){const gx=b.goal[0]-q.x,gz=b.goal[1]-q.z,l=Math.hypot(gx,gz);if(l>1.5){mx=gx/l;mz=gz/l}else b.goal=null}
+const len=Math.hypot(mx,mz),sp=len?(b.dash>0?22:b.slide>0?S_.speed*1.4:S_.speed)/len:0,ox=q.x,oz=q.z;
+if(!botBlocked(q.x+mx*sp*dt,q.y,q.z))q.x+=mx*sp*dt;if(!botBlocked(q.x,q.y,q.z+mz*sp*dt))q.z+=mz*sp*dt;
+const moved=Math.hypot(q.x-ox,q.z-oz);if(len&&moved<sp*len*dt*.35&&b.vy===0){b.vy=9;b.side*=-1}
+b.vy-=22*dt;q.y+=b.vy*dt;const floor=botFloor(q.x,q.y-b.vy*dt,q.z);if(q.y<=floor&&b.vy<=0){q.y=floor;b.vy=0}if(q.y<-15){q.copy(d.home);b.vy=0}
+// face the player (or the way it is running)
+const want=b.sees?Math.atan2(-dx,-dz):len?Math.atan2(-mx,-mz):d.g.rotation.y,turn=Math.atan2(Math.sin(want-d.g.rotation.y),Math.cos(want-d.g.rotation.y));d.g.rotation.y+=cl(turn,-S_.turn*dt,S_.turn*dt);
+const man=d.g.userData.man;if(man)pose(man,dt,moved/(dt||1),false,b.slide>0,b.vy!==0,b.sees?Math.atan2(P.p.y-q.y,dist):0,0,false);
+// shoot, after a reaction delay; only a few bots fire at once
+b.cool-=dt;if(b.clip<=0&&b.cool<=0)b.clip=20;
+if(!b.sees||dead||b.seen<S_.react||b.cool>0||Math.abs(turn)>.3)return;
+if(dum.filter(o=>o!==d&&!o.down&&o.ai&&o.ai.sees&&dum.indexOf(o)<i).length>=S_.max)return;
+b.cool=S_.gap+Math.random()*.06;if(--b.clip<=0)b.cool=1.6;
+const moving=hs()>7||!ground,chance=S_.aim*cl(1.3-dist/55,.25,1)*(moving?.6:1)*(b.slide>0||b.vy!==0?.7:1),hit=Math.random()<chance&&safe<=0;
+const miss=hit?0:1.6,o={g:d.g,yaw:d.g.rotation.y,sl:b.slide>0,low:false};FX.peer(o);FX.peerShot(o,[[P.p.x+(Math.random()-.5)*miss*2,P.p.y+1.2+(Math.random()-.5)*miss,P.p.z+(Math.random()-.5)*miss*2]],false);
+if(ac&&VOL>0&&BUF.rifle){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BUF.rifle;g.gain.value=.45/(1+dist/15);s.connect(g).connect(ac.bus);s.start()}
+if(hit){hp=Math.max(0,Math.ceil(hp)-S_.dmg);botHurt=0;$('ouch').animate([{opacity:1},{opacity:0}],350);if(!hp)die(S_.name+' bot');hud()}}
 const txt=(id,v)=>{const e=$(id);v=String(v);if(e.textContent!==v)e.textContent=v};
 function loop(now){requestAnimationFrame(loop);if(lastRaf&&hz.length<60&&now-lastRaf<40)hz.push(now-lastRaf);lastRaf=now;
 const cap=FCAP??60;if(cap){if(now<nextT-2)return;nextT=Math.max(nextT+1000/cap,now)}
@@ -5070,7 +5108,7 @@ if(reload>0&&(reload-=dt)<=0){const w=W[cur];if(w.k!='sg')w.ammo=w.max;else if(+
 if(cur<2&&!W[cur].gone&&!W[cur].ammo&&reload<=0&&cool<=0)doReload();
 W.forEach(w=>{if(w.gone&&(w.gone-=dt)<=0){w.gone=0;w.ammo=w.max;sfx('ready')}});
 for(const r of tracers)if((r.t-=dt)<0)S.remove(r.l);
-dum.forEach((d,i)=>{if(d.net||d.decoy)return;const t=now/1000+i*1.7,q=d.g.position.copy(d.home);if(bots===1)q.x+=Math.sin(t*2.2)*2.8;if(bots===2){q.x+=Math.cos(t*1.8)*2.5;q.z+=Math.sin(t*1.8)*2.5;q.y+=Math.abs(Math.sin(t*4))*1.8}});
+dum.forEach((d,i)=>{if(d.net||d.decoy)return;if(bots>2){botAI(d,i,dt);return}const t=now/1000+i*1.7,q=d.g.position.copy(d.home);if(bots===1)q.x+=Math.sin(t*2.2)*2.8;if(bots===2){q.x+=Math.cos(t*1.8)*2.5;q.z+=Math.sin(t*1.8)*2.5;q.y+=Math.abs(Math.sin(t*4))*1.8}});
 step(dt);
 if(thrown){thrown.t-=dt;thrown.v.y-=12*dt;thrown.m.position.addScaledVector(thrown.v,dt);thrown.m.rotation.x-=18*dt;for(const d of dum)if(!d.down&&thrown.m.position.distanceTo(d.g.position.clone().setY(d.g.position.y+1.2))<1.2){hurt(d,70,'Throw');thrown.t=0}if(thrown.t<=0){S.remove(thrown.m);thrown=null}}
 for(const d of dum){if(d.down>0&&(d.down-=dt)<=0){d.down=0;d.hp=100}L(d.g.rotation,'x',d.down?-1.55:0,.2);if(d.net)d.g.visible=!d.down}
