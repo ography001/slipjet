@@ -19,11 +19,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class MainActivity extends Activity {
     private static final int TCP = 47800, UDP = 47801;
     private WebView web;
     private WifiManager.MulticastLock lock;
+    private WifiManager.WifiLock awake;     // stops Wi-Fi power saving from holding packets back
     private volatile int run;               // bumps on every new attempt or stop
     private volatile ServerSocket server;
     private volatile DatagramSocket udp;
@@ -34,6 +36,10 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         lock = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createMulticastLock("slipjet");
+        WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        // 4 is WIFI_MODE_FULL_LOW_LATENCY (Android 10+), 3 is WIFI_MODE_FULL_HIGH_PERF
+        awake = wifi.createWifiLock(Build.VERSION.SDK_INT >= 29 ? 4 : 3, "slipjet");
+        awake.setReferenceCounted(false);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -65,22 +71,28 @@ public class MainActivity extends Activity {
         for (Peer p : peers.values()) p.close();
         peers.clear();
         if (lock != null && lock.isHeld()) lock.release();
+        if (awake != null && awake.isHeld()) awake.release();
     }
 
     /** One connection; writes are queued so the page never waits on the network. */
     private static class Peer {
         final Socket s;
+        final AtomicInteger waiting = new AtomicInteger();
         final ExecutorService out = Executors.newSingleThreadExecutor();
         volatile boolean web;               // a browser player
         Peer(Socket s) { this.s = s; }
         void send(String line) {
+            // positions go out of date at once: on a slow link, skip them instead of queueing them
+            if (waiting.get() > 3 && (line.startsWith("{\"t\":\"s\",") || line.startsWith("{\"t\":\"ss\","))) return;
             byte[] data = (web ? line : line + "\n").getBytes(StandardCharsets.UTF_8);
             raw(web ? frame(1, data) : data);
         }
         void raw(byte[] bytes) {
+            waiting.incrementAndGet();
             try { out.execute(() -> {
                 try { s.getOutputStream().write(bytes); }
                 catch (IOException e) { shut(); }
+                finally { waiting.decrementAndGet(); }
             }); } catch (RejectedExecutionException ignored) {}
         }
         void shut() { try { s.close(); } catch (IOException ignored) {} }
@@ -291,6 +303,7 @@ public class MainActivity extends Activity {
             info = json;
             final int gen = run;
             lock.acquire();
+            awake.acquire();
             new Thread(() -> {
                 try (DatagramSocket d = new DatagramSocket(null)) {
                     d.setReuseAddress(true);
@@ -353,6 +366,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void connect(String ip) {
             stopLan();
             final int gen = run;
+            awake.acquire();
             new Thread(() -> {
                 try {
                     Socket s = new Socket();
