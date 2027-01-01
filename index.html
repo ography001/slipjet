@@ -5875,7 +5875,38 @@ return{web:true,stop,info(){},kick(){},
 find(){fetch('/room',{cache:'no-store'}).then(r=>r.text()).then(t=>{if(t)onRoom(location.host,t)}).catch(()=>{})},
 connect(){stop();let open=false;ws=new WebSocket('ws://'+location.host);ws.onopen=()=>{open=true;onNetUp()};ws.onmessage=e=>onNet('0',e.data);ws.onclose=()=>{ws=null;if(open)onNetGone('0','');else onLanError("Couldn't join that room.")}},
 send(id,line){if(ws&&ws.readyState==1&&!(ws.bufferedAmount>4096&&line.startsWith('{"t":"s",')))ws.send(line)}}}
-const net=window.LAN||webLan(),UI=$('mp'),esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+// online rooms: players connect straight to the host (WebRTC); the server only lists rooms and introduces them
+const ONLINE='https://slipjet-server.raphaelblaze586.workers.dev';
+function onlineNet(){let base=ONLINE;try{base=localStorage.getItem('slipjet-server')||base}catch(e){}base=base.trim().replace(/\/+$/,'');
+let gen=0,ws=null,code='',info='',next=1,timers=[],peers=new Map,byPid=new Map,ice=null;
+const tell=o=>{if(ws&&ws.readyState==1)ws.send(JSON.stringify(o))},later=(f,ms)=>timers.push(setTimeout(f,ms)),every=(f,ms)=>timers.push(setInterval(f,ms));
+const stop=()=>{gen++;timers.forEach(clearTimeout);timers=[];if(ws){ws.onclose=ws.onmessage=null;ws.close();ws=null}for(const p of peers.values())p.pc.close();peers.clear();byPid.clear();code=''};
+const open=(onopen,onmsg,onclose)=>{if(!base)return onLanError('Online server is not set up yet.');const g=gen,s=ws=new WebSocket(base.replace(/^http/,'ws')+'/ws');
+s.onopen=()=>g==gen&&onopen();s.onmessage=e=>{if(g==gen&&e.data!='pong')onmsg(JSON.parse(e.data))};s.onclose=()=>g==gen&&onclose();every(()=>s.readyState==1&&s.send('ping'),25000)};
+const servers=async()=>{if(!ice)try{const j=await(await fetch(base+'/ice')).json();ice=j.iceServers.map(s=>({...s,urls:[].concat(s.urls).filter(u=>!/:53(\?|$)/.test(u))}))}catch(e){}return ice||[{urls:'stun:stun.cloudflare.com:3478'}]};
+// one reliable channel for hits and scores, one that drops late updates for movement
+function link(iceServers,signal,ready,data,lost){const pc=new RTCPeerConnection({iceServers}),r=pc.createDataChannel('r',{negotiated:true,id:0}),u=pc.createDataChannel('u',{negotiated:true,id:1,maxRetransmits:0});
+let n=0,dead=false,queue=Promise.resolve();const fail=()=>{if(!dead){dead=true;pc.close();lost()}};
+pc.onicecandidate=e=>e.candidate&&signal({ice:e.candidate});pc.onconnectionstatechange=()=>pc.connectionState=='failed'&&fail();
+for(const c of[r,u]){c.onopen=()=>{if(++n==2)ready()};c.onmessage=e=>data(e.data)}r.onclose=fail;
+const p={pc,r,u,take:d=>queue=queue.then(async()=>{if(d.sdp){await pc.setRemoteDescription(d.sdp);if(d.sdp.type=='offer'){await pc.setLocalDescription(await pc.createAnswer());signal({sdp:pc.localDescription})}}else await pc.addIceCandidate(d.ice)}).catch(()=>{})};return p}
+const put=(p,line)=>{const c=/^\{"t":"ss?"/.test(line)?p.u:p.r;if(c.readyState=='open'&&!(c==p.u&&c.bufferedAmount>16384))c.send(line)};
+return{online:true,stop,address:()=>code,
+info(j){info=j;tell({t:'info',info})},
+send(pid,line){const p=byPid.get(+pid);if(p)put(p,line)},
+kick(pid){const p=byPid.get(+pid);if(p){byPid.delete(+pid);p.r.close();later(()=>p.pc.close(),1500)}},
+host(j){stop();info=j;const g=gen,start=()=>open(()=>tell({t:'host',info}),async m=>{
+if(m.t=='hosted'){code=m.code;if(window.lobbyCode)lobbyCode()}
+else if(m.t=='signal'){let p=peers.get(m.from);if(!p){if(!m.data.sdp)return;const list=await servers();if(g!=gen)return;p=peers.get(m.from);if(!p){const pid=next++;
+p=link(list,data=>tell({t:'signal',to:m.from,data}),()=>byPid.set(pid,p),l=>onNet(String(pid),l),()=>{peers.delete(m.from);if(byPid.delete(pid))onNetGone(String(pid),'')});peers.set(m.from,p)}}p.take(m.data)}},
+()=>later(()=>g==gen&&start(),3000));servers().then(()=>{if(g==gen)start()})},
+find(){stop();open(()=>{tell({t:'list'});every(()=>tell({t:'list'}),4000)},m=>{if(m.t=='rooms')for(const[c,i]of m.rooms)onRoom(c,i)},()=>{})},
+connect(to){stop();const g=gen;let up=false;const no=t=>{if(g==gen&&!up){stop();onLanError(t)}};
+servers().then(list=>{if(g!=gen)return;let p;open(async()=>{p=link(list,data=>tell({t:'signal',to,data}),()=>{up=true;byPid.set(0,p);ws.onclose=null;ws.close();onNetUp()},l=>onNet('0',l),()=>{if(g!=gen)return;if(up)onNetGone('0','');else no("Couldn't reach that player's network.")});
+peers.set(to,p);await p.pc.setLocalDescription(await p.pc.createOffer());tell({t:'signal',to,data:{sdp:p.pc.localDescription}})},m=>{if(m.t=='gone')no('That room has closed.');else if(m.t=='signal')p.take(m.data)},()=>no('Lost the server.'));
+later(()=>no("Couldn't connect. Try again or use another network."),20000)})}}}
+const lanNet=window.LAN||webLan();let net=lanNet||onlineNet();
+const UI=$('mp'),esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let nick='Player'+(100+Math.random()*900|0);try{nick=localStorage.getItem('slipjet-nick')||nick}catch(e){}
 const up=m=>hosting?fromPeer(0,m):net.send(0,JSON.stringify(m)),to=(id,m)=>id==0?fromHost(m):net.send(+id,JSON.stringify(m));
 const all=(m,skip)=>{for(const id in room.p)if(id!=skip)to(id,m)},send=o=>{if(live)up(o)};
@@ -5884,7 +5915,9 @@ const page=(title,body,foot='',sub='')=>{UI.style.display='flex';UI.innerHTML=`<
 const btn=(a,t,v='',off,cls='')=>`<button class="${cls}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`,go_=(a,t,off)=>btn(a,t,'',off,'go');
 const hex=i=>'#'+TEAM[i][1].toString(16).padStart(6,'0');
 let asks='';
-function home(msg=''){net?page('Rooms',`${msg?`<p class="warn">${esc(msg)}</p>`:''}<label class="f">Your name<input id="nick" maxlength="14" value="${esc(nick)}"></label><div class="cards">${net.web?'':btn('new','<b>Create room</b><small>Set the rules and host</small>')}${btn('list','<b>Join room</b><small>Find rooms nearby</small>')}</div>`,btn('close','Back'),'Same Wi-Fi or hotspot'):page('Rooms','<p>Host a room in the Android app, then open the address it shows.</p>',btn('close','Back'))}
+function home(msg=''){page('Rooms',`${msg?`<p class="warn">${esc(msg)}</p>`:''}<label class="f">Your name<input id="nick" maxlength="14" value="${esc(nick)}"></label><div class="cards">${lanNet?btn('wifi',(net.online?'':'✓ ')+'Same Wi-Fi'):''}${btn('online',(net.online?'✓ ':'')+'Online')}</div><div class="cards">${net.web?'':btn('new','<b>Create room</b><small>Set the rules and host</small>')}${btn('list','<b>Join room</b><small>Find open rooms</small>')}</div>`,btn('close','Back'),net.online?'Play over the internet':'Same Wi-Fi or hotspot')}
+function useNet(online){leave();net=online?onlineNet():lanNet;home()}
+window.lobbyCode=()=>{if(room&&!live)lobby()};
 function createPage(){const seg=(n,label,a)=>`<fieldset><legend>${label}</legend>${a.map(([v,t],i)=>`<label class="chip"><input type="radio" name="${n}" value="${v}" ${i?'':'checked'}><span>${t}</span></label>`).join('')}</fieldset>`,chips=(label,c,a)=>`<fieldset><legend>${label}</legend>${a.map(([v,t])=>`<label class="chip ban"><input type="checkbox" class="${c}" value="${v}"><span>${t}</span></label>`).join('')}</fieldset>`;
 page('Create room',`<div class="cols"><section><label class="f">Room name<input id="rn" maxlength="20" value="${esc(nick)}'s room"></label>${seg('md','Mode',[[0,'Solo'],[1,'Squad']])}${seg('hl','Health',[[100,100],[150,150],[200,200],[300,300]])}<div class="sq">${seg('tn','Teams',[[2,2],[3,3],[4,4]])}${seg('tp','Players per team',[[4,4],[3,3],[2,2],[1,1]])}</div>${seg('mp','Map',MAPS.map((m,i)=>[i,m.n]))}${seg('aa','Aim assist',[[-1,"Player's choice"],[0,'Banned'],[1,'All Beginner'],[2,'All Expert']])}${seg('du','Minutes',[[5,5],[3,3],[10,10],[15,15],[20,20]])}</section><section>${chips('Turn off','off',[['nojet','Jetpack'],['nodash','Dash'],['noab','Abilities']])}${chips('Ban guns','bg',G.map((g,i)=>[i,g.n]))}${chips('Ban characters','bh',HERO.map((h,i)=>[i,h.n]))}</section></div>`,btn('home','Back')+go_('make','Create room'))}
 function make(){const v=n=>UI.querySelector(`[name=${n}]:checked`).value,ticked=c=>[...UI.querySelectorAll('.'+c+':checked')].map(e=>e.value),guns=ticked('bg').map(Number),heroes=ticked('bh').map(Number);
@@ -5892,13 +5925,13 @@ if(G.length-guns.length<2)return toast('Leave at least 2 guns');
 room={name:$('rn').value.trim()||'Room',squad:+v('md'),teams:+v('tn'),per:+v('tp'),mins:+v('du'),hp:+v('hl'),aim:+v('aa'),map:+v('mp'),guns,heroes,p:{0:{n:nick,s:0,k:0}}};for(const k of ticked('off'))room[k]=true;if(heroes.length>=HERO.length)room.noab=true;
 hosting=true;my=0;asks='';net.host(info());lobby()}
 const info=()=>JSON.stringify({name:room.name,squad:room.squad,n:count(),max:cap(room),live});
-function list(done){const a=Object.entries(found);page('Join room',a.map(([ip,r])=>btn('join',`<b>${esc(r.name)}</b><em>${r.squad?'Squad':'Solo'}</em><i>${r.live?'Playing':r.n>=r.max?'Full':'Open'} · ${+r.n}/${+r.max}</i>`,ip,0,'row'+(r.live||r.n>=r.max?' dim':''))).join('')||`<p class="mid">${done?'No rooms found. Check that the host is on the same Wi-Fi, then refresh.':'Searching for rooms…'}</p>`,btn('home','Back')+go_('list','Refresh'),a.length+' found')}
+function list(done){const a=Object.entries(found);page('Join room',a.map(([ip,r])=>btn('join',`<b>${esc(r.name)}</b><em>${r.squad?'Squad':'Solo'}</em><i>${r.live?'Playing':r.n>=r.max?'Full':'Open'} · ${+r.n}/${+r.max}</i>`,ip,0,'row'+(r.live||r.n>=r.max?' dim':''))).join('')||`<p class="mid">${done?net.online?'No open rooms yet. Tap Refresh.':'No rooms found. Check that the host is on the same Wi-Fi, then refresh.':'Searching for rooms…'}</p>`,btn('home','Back')+go_('list','Refresh'),a.length+' found')}
 function search(){found={};net.find();list();const f=found;setTimeout(()=>{if(f===found&&!room&&UI.querySelector('.mid')&&!Object.keys(f).length)list(true)},4000)}
 function lobby(){if(live)return;const at={};for(const id in room.p)at[room.p[id].s]=id;
 const who=(id,s)=>id===undefined?'<span class="free">+ Empty</span>':`<i class="rd${room.p[id].ready?' on':''}"></i><b>${esc(room.p[id].n)}</b><small>${id==my?'You':''}${id==0?' Host':''}</small>`;
 const slots=room.squad?`<div class="teams">${TEAM.slice(0,room.teams).map((t,i)=>`<div class="team" style="--c:${hex(i)}"><h3>${t[0]}</h3>${[...Array(room.per)].map((_,j)=>{const s=i*room.per+j;return btn('slot',who(at[s]),s,0,'slot'+(at[s]==my?' me':''))}).join('')}</div>`).join('')}</div>`:`<div class="solo">${Object.keys(room.p).map(id=>`<div class="slot${id==my?' me':''}">${who(id)}</div>`).join('')}</div>`;
 const rules=[MAPS[room.map||0].n,room.squad?'Squad':'Solo',room.mins+' min',room.aim>=0&&['No aim assist','Beginner aim assist','Expert aim assist'][room.aim],room.nojet&&'No jetpack',room.nodash&&'No dash',room.noab&&'No abilities',room.guns.length&&'Banned: '+room.guns.map(i=>G[i].n).join(', '),room.heroes.length&&'Banned: '+room.heroes.map(i=>HERO[i].n).join(', ')].filter(Boolean);
-const url=hosting&&net.address?net.address():'';if(url)rules.unshift('Web players: '+url);
+const url=hosting&&net.address?net.address():'';if(url)rules.unshift((net.online?'Room code ':'Web players: ')+url);
 page(esc(room.name),`<div class="tags">${rules.map(t=>`<span>${t}</span>`).join('')}</div><div id="ask">${asks}</div>${slots}`,btn('exit','Leave')+btn('load','Loadout')+btn('ready',room.p[my]?.ready?'Not ready':'Ready up')+(hosting?go_('go',count()<2?'Need 2 players':Object.values(room.p).every(q=>q.ready)?'Start match':'Waiting for ready',count()<2||!Object.values(room.p).every(q=>q.ready)):'<span class="wait">Waiting for the host…</span>'),`${count()}/${cap(room)} players`)}
 function syncRoom(){net.info(info());all({t:'room',room})}
 // host side
@@ -6014,7 +6047,7 @@ function netTick(dt){safe-=dt;bodies=bodies.filter(b=>{b.t+=dt;b.man.mixer&&b.ma
 for(const o of Object.values(others)){const q=o.g.position,k=Math.min(1,dt*15),x=q.x,z=q.z;L(q,'x',o.to[0],k);L(q,'y',o.to[1],k);L(q,'z',o.to[2],k);o.g.rotation.y=o.yaw;pose(o.man,dt,Math.hypot(q.x-x,q.z-z)/(dt||1),o.low,o.sl,o.air,o.q,o.w,o.j);o.man.kits.forEach((kit,i)=>kit.visible=i==(o.h||0));meleeOn(o.man,o.mw);
 if(o.j)FX.thrust(q,o.yaw,dt,o);if(o.sl||o.d){if((o.st=(o.st||0)-dt)<=0){o.st=.07;(o.sl?FX.skid:FX.streak)(q)}}if(o.z&&!o.ally)foe=o}}
 UI.onclick=e=>{const{a,v}=e.target.dataset;if(!a)return;const n=$('nick');if(n){nick=n.value.trim()||nick;try{localStorage.setItem('slipjet-nick',nick)}catch(e){}}
-({home:()=>{leave();home()},new:createPage,make,close:()=>UI.style.display='none',list:search,
+({home:()=>{leave();home()},new:createPage,wifi:()=>useNet(false),online:()=>useNet(true),make,close:()=>UI.style.display='none',list:search,
 join:()=>{const r=found[v];if(r.n>=r.max)return toast('This room is full');if(r.live)return toast('Match in progress');net.connect(v)},
 slot:()=>up({t:'move',s:+v}),yes:()=>{asks='';$('ask').innerHTML='';up({t:'rep',from:v,ok:true})},nah:()=>{asks='';$('ask').innerHTML='';up({t:'rep',from:v,ok:false})},
 go,lobby,ready:()=>{const v=!room.p[my].ready;if(hosting){room.p[my].ready=v;syncRoom()}else up({t:'ready',v})},exit:()=>{leave();home()},load:loadout})[a]()};
