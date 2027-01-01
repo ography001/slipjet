@@ -45,10 +45,18 @@ export class Lobby extends DurableObject {
         const c = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
         if (!all.some(([, a]) => a.code === c)) code = c;
       }
-      ws.serializeAttachment({ ...me, code, info: String(m.info).slice(0, 300) });
+      ws.serializeAttachment({ ...me, code, info: String(m.info).slice(0, 300), at: Date.now() });
       if (m.t === "host") send(ws, { t: "hosted", code });
     } else if (m.t === "list") {
-      send(ws, { t: "rooms", rooms: all.filter(([, a]) => a.code).slice(0, 50).map(([, a]) => [a.code, a.info]) });
+      // hosts ping every 25 s; one silent for over 65 s is gone even if its socket never closed
+      const rooms = [];
+      for (const [s, a] of all) {
+        if (!a.code) continue;
+        const seen = Math.max(a.at || 0, this.ctx.getWebSocketAutoResponseTimestamp(s)?.getTime() || 0);
+        if (Date.now() - seen > 65000) { s.serializeAttachment({ id: a.id }); try { s.close(1000, "stale"); } catch {} }
+        else rooms.push([a.code, a.info]);
+      }
+      send(ws, { t: "rooms", rooms: rooms.slice(0, 50) });
     } else if (m.t === "signal") {
       // a host answers a player by id; a player reaches a host by room code
       const to = all.find(([, a]) => me.code ? a.id === m.to : a.code === m.to);
@@ -56,5 +64,6 @@ export class Lobby extends DurableObject {
       else send(ws, { t: "gone" });
     }
   }
+  webSocketError(ws) { this.webSocketClose(ws); }
   webSocketClose(ws) { try { ws.close(); } catch {} ws.serializeAttachment({}); }
 }
