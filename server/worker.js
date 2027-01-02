@@ -1,4 +1,4 @@
-// Slipjet online: lists rooms, introduces players, hands out relay credentials. Match traffic does not pass through here.
+// Slipjet online: lists rooms, introduces players, hands out relay credentials. Also relays match data when a direct link fails.
 import { DurableObject } from "cloudflare:workers";
 const CORS = { "access-control-allow-origin": "*" };
 
@@ -17,7 +17,7 @@ export default {
       return Response.json({ iceServers }, { headers: CORS });
     }
     if (path === "/ws" && req.headers.get("upgrade") === "websocket")
-      return env.LOBBY.get(env.LOBBY.idFromName("lobby")).fetch(req);
+      return env.LOBBY.get(env.LOBBY.idFromName("lobby-weur"), { locationHint: "weur" }).fetch(req);
     return new Response("Slipjet server is running.", { headers: CORS });
   },
 };
