@@ -5908,7 +5908,7 @@ function link(iceServers,signal,ready,data,lost){const pc=new RTCPeerConnection(
 let n=0,got=0,dead=false,queue=Promise.resolve();const fail=()=>{if(!dead){dead=true;pc.close();lost()}};
 pc.onicecandidate=e=>e.candidate&&signal({ice:e.candidate});pc.onconnectionstatechange=()=>pc.connectionState=='failed'&&fail();
 for(const c of[r,u]){c.onopen=()=>{if(++n==2)ready()};c.onmessage=e=>{let d=e.data;if(c==u){const i=d.indexOf('|'),n=+d.slice(0,i);if(n<=got)return;got=n;d=d.slice(i+1)}data(unpack(d))}}r.onclose=fail;
-const p={pc,r,u,take:d=>queue=queue.then(async()=>{if(d.sdp){await pc.setRemoteDescription(d.sdp);if(d.sdp.type=='offer'){await pc.setLocalDescription(await pc.createAnswer());signal({sdp:pc.localDescription})}}else await pc.addIceCandidate(d.ice)}).catch(()=>{})};return p}
+const p={pc,r,u,quit(){dead=true;pc.close()},take:d=>queue=queue.then(async()=>{if(d.sdp){await pc.setRemoteDescription(d.sdp);if(d.sdp.type=='offer'){await pc.setLocalDescription(await pc.createAnswer());signal({sdp:pc.localDescription})}}else await pc.addIceCandidate(d.ice)}).catch(()=>{})};return p}
 function relayPeer(id,lost){const p={relay:true,id,seen:Date.now(),done:false,take(){},pc:{close(){}}};
 p.send=d=>{if(ws&&ws.bufferedAmount>4096&&(d[0]=='S'||d[0]=='M'))return;tell({t:'signal',to:id,data:{rl:d}})};
 p.lost=()=>{if(!p.done){p.done=true;lost()}};p.r={close(){if(!p.done){p.send('!');p.lost()}}};return p}
@@ -5923,7 +5923,7 @@ host(j){stop();info=j;beat();const g=gen,start=()=>open(()=>tell({t:'host',info}
 if(m.t=='hosted'){code=m.code;if(window.lobbyCode)lobbyCode()}
 else if(m.t=='signal'&&m.data.rl!==undefined){let p=peers.get(m.from);const d=m.data.rl;
 if(d=='?'){if(p&&p.relay){p.send('+');return}
-if(p){peers.delete(m.from);p.pc.close();for(const[k,v]of byPid)if(v===p){byPid.delete(k);onNetGone(String(k),'')}}
+if(p){peers.delete(m.from);p.quit();for(const[k,v]of byPid)if(v===p){byPid.delete(k);onNetGone(String(k),'')}}
 const pid=next++;p=relayPeer(m.from,()=>{peers.delete(m.from);if(byPid.delete(pid))onNetGone(String(pid),'')});p.line=l=>onNet(String(pid),l);peers.set(m.from,p);byPid.set(pid,p);p.send('+')}
 else if(p&&p.relay){p.seen=Date.now();if(d=='!')p.lost();else if(d)p.line(unpack(d))}}
 else if(m.t=='signal'){let p=peers.get(m.from);if(!p){if(!m.data.sdp)return;const list=await servers();if(g!=gen)return;p=peers.get(m.from);if(!p){const pid=next++;
